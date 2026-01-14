@@ -1,3 +1,28 @@
+/* 全局禁止文字选中（新增核心样式） */
+* {
+  /* 标准写法 */
+  user-select: none;
+  /* Safari 浏览器兼容 */
+  -webkit-user-select: none;
+  /* Firefox 浏览器兼容 */
+  -moz-user-select: none;
+  /* IE/Edge 浏览器兼容 */
+  -ms-user-select: none;
+  /* 禁止元素拖拽（增强效果） */
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* 例外：保留输入框/可编辑元素的文字选中功能，不影响交互 */
+input, textarea, button, [contenteditable="true"],
+.upload-btn, .submit-btn, .face-label {
+  user-select: auto;
+  -webkit-user-select: auto;
+  -moz-user-select: auto;
+  -ms-user-select: auto;
+}
+
+/* 原有样式 */
 .App {
   text-align: center;
 }
@@ -34,5 +59,176 @@
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* 全局样式 */
+.app-container {
+  min-height: 100vh;
+  padding: 20px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+.page-title {
+  text-align: center;
+  margin-bottom: 30px !important;
+  color: #1f2937;
+}
+
+/* 主内容布局 - 关键修改：调整flex方向和排序逻辑 */
+.main-content {
+  display: flex;
+  /* 核心：从 justify-content: center 改为 flex-start，确保左-右顺序 */
+  justify-content: flex-start; 
+  align-items: flex-start;
+  gap: 30px;
+  max-width: 1400px;
+  margin: 0 auto;
+  /* 新增：确保容器宽度足够，避免内容挤压 */
+  width: 100%;
+}
+
+/* 3D画布容器 - 关键修改：调整宽度占比，确保左侧为主区域 */
+.canvas-container {
+  /* 核心：从 flex:1 改为 flex: 2，让模型区域占更大宽度 */
+  flex: 2; 
+  min-width: 600px;
+  /* 新增：确保容器填满可用空间 */
+  width: 100%;
+}
+
+.canvas-card {
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+  border: none !important;
+  overflow: hidden;
+}
+
+.canvas-wrapper {
+  width: 100%;
+  height: 600px;
+  position: relative;
+}
+
+.dimension-info {
+  text-align: center;
+  padding: 10px;
+  background: #f9f9f9;
+  margin-top: -1px;
+}
+
+/* 上传控制面板 - 微调：保持固定宽度，作为右侧副区域 */
+.upload-panel {
+  width: 380px;
+  flex-shrink: 0;
+  /* 新增：确保面板在右侧不被挤压 */
+  flex-grow: 0;
+}
+
+.upload-card {
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+  border: none !important;
+  padding: 20px !important;
+}
+
+/* 6个面的上传项 */
+.upload-faces {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.face-upload-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.face-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.face-name {
+  font-weight: 600;
+}
+
+.upload-btn {
+  width: 100%;
+  border-radius: 6px !important;
+  transition: all 0.3s ease;
+}
+
+.upload-btn.uploaded {
+  background: #f0f9ff;
+}
+
+.upload-progress {
+  margin-top: 4px;
+}
+
+.submit-btn {
+  border-radius: 8px !important;
+  height: 48px !important;
+  font-size: 16px !important;
+}
+
+/* 3D盒子面标签样式 */
+.face-label {
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: white;
+  font-weight: 600;
+  text-align: center;
+  min-width: 40px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+}
+
+.face-label.uploaded {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.check-icon {
+  margin-left: 4px;
+}
+
+/* 响应式适配 - 无需修改，原有逻辑已适配移动端 */
+@media (max-width: 1024px) {
+  .main-content {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .canvas-container {
+    min-width: 100%;
+  }
+  
+  .upload-panel {
+    width: 100%;
+    max-width: 600px;
+  }
+  
+  .upload-faces {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .App-logo {
+    animation: App-logo-spin infinite 20s linear;
+  }
+}
+
+@media (max-width: 768px) {
+  .canvas-wrapper {
+    height: 400px;
+  }
+  
+  .upload-faces {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

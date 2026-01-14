@@ -1,70 +1,162 @@
-# Getting Started with Create React App
+# 盒子6视图转3D模型工具
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+一个基于 React + Three.js 的 3D 盒子模型生成工具，通过上传盒子的6个面视图（前、后、左、右、顶、底），自动生成带纹理的 3D 盒子模型，并支持实时预览和尺寸调整。
 
-## Available Scripts
+## ✨ 功能特点
 
-In the project directory, you can run:
+- 🎨 **6视图纹理映射**：支持为盒子的6个面分别上传不同的纹理图片
+- 🔧 **自定义尺寸**：手动设置盒子的长、宽、高尺寸（单位：mm）
+- 📱 **实时3D预览**：上传图片后实时生成并预览 3D 盒子模型
+- 🎯 **交互式控制**：支持鼠标拖拽旋转、缩放和平移查看模型
+- 🎨 **纹理属性配置**：支持自定义每个面的纹理旋转角度和水平翻转
+- 📊 **直观的上传界面**：清晰的6面上传面板，带有进度指示
+- 💡 **智能光照系统**：多光源配置，提升3D模型的视觉效果
+- 🌐 **跨域支持**：后端服务支持跨域请求，确保前端正常访问
 
-### `npm start`
+## 🛠 技术栈
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+### 前端
+- React 19.2.3
+- Three.js（通过 @react-three/fiber 和 @react-three/drei）
+- Ant Design 6.2.0
+- Axios
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+### 后端
+- Python 3.x
+- FastAPI
+- OpenCV（用于图像处理）
 
-### `npm test`
+## 📁 项目结构
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```
+box-3d-viewer/
+├── src/             # 前端源代码
+│   ├── App.js       # 主应用组件
+│   ├── App.css      # 样式文件
+│   └── index.js     # 应用入口
+├── main.py          # 后端服务
+├── uploads/         # 上传文件存储目录
+├── public/          # 静态资源
+├── package.json     # 前端依赖配置
+└── README.md        # 项目说明文档
+```
 
-### `npm run build`
+## 🚀 快速开始
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 1. 创建并激活虚拟环境
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+# 创建虚拟环境
+python -m venv venv
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+# 激活虚拟环境（Windows）
+venv\Scripts\activate
 
-### `npm run eject`
+# 激活虚拟环境（Linux/Mac）
+# source venv/bin/activate
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+### 2. 安装依赖
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+```bash
+# 安装前端依赖
+npm install
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+# 安装后端依赖
+pip install fastapi uvicorn opencv-python numpy python-multipart
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### 3. 启动服务
 
-## Learn More
+```bash
+# 启动前端开发服务器
+npm start
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+# 启动后端服务（在另一个终端，确保虚拟环境已激活）
+uvicorn main:app --reload --port 8000
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### 4. 访问应用
 
-### Code Splitting
+前端应用：http://localhost:3000
+后端API：http://localhost:8000
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## 📖 使用指南
 
-### Analyzing the Bundle Size
+1. **设置盒子尺寸**：在上传面板中输入盒子的长度、宽度和高度（单位：mm）
+2. **上传6视图图片**：点击对应面的"点击上传"按钮，选择要上传的图片
+3. **生成3D模型**：点击"生成3D模型"按钮，系统会处理上传的图片并生成3D模型
+4. **查看和交互**：在3D预览区域，使用鼠标进行以下操作：
+   - 拖拽：旋转模型
+   - 滚轮：缩放模型
+   - 按住Shift键拖拽：平移模型
+5. **调整显示选项**：可以开启/关闭面标签和坐标网格显示
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+## ⚙️ 核心配置
 
-### Making a Progressive Web App
+### 纹理旋转和翻转配置
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+在 `src/App.js` 文件中，您可以通过修改以下配置来调整每个面的纹理属性：
 
-### Advanced Configuration
+```javascript
+// 1. 旋转角度配置（单位：度）
+const GLOBAL_TEXTURE_ROTATION = {
+  front: 180,    // 前面旋转角度
+  back: 180,     // 后面旋转角度
+  left: 180,     // 左面旋转角度
+  right: 180,    // 右面旋转角度
+  top: 180,      // 顶面旋转角度
+  bottom: 180    // 底面旋转角度
+};
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+// 2. 水平翻转配置（true=翻转，false=不翻转）
+const GLOBAL_TEXTURE_FLIP_X = {
+  front: true,  // 前面是否水平翻转
+  back: true,   // 后面是否水平翻转
+  left: true,   // 左面是否水平翻转
+  right: true,  // 右面是否水平翻转
+  top: true,    // 顶面是否水平翻转
+  bottom: true  // 底面是否水平翻转
+};
+```
 
-### Deployment
+## 🔍 常见问题
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+### 1. 后端服务启动失败
+- 检查是否安装了所有必要的Python依赖
+- 确保端口8000未被其他程序占用
 
-### `npm run build` fails to minify
+### 2. 图片上传失败
+- 检查图片格式是否正确（支持常见图片格式如JPG、PNG等）
+- 确保图片大小适中，避免过大的图片导致上传超时
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+### 3. 3D模型显示异常
+- 检查是否上传了所有6个面的图片
+- 确保后端服务正常运行
+- 尝试调整纹理旋转角度和翻转设置
+
+### 4. 纹理显示不正确
+- 调整对应面的旋转角度和水平翻转设置
+- 检查图片分辨率是否适合作为纹理使用
+
+## 🤝 贡献指南
+
+1. Fork 本仓库
+2. 创建新的分支（`git checkout -b feature/your-feature`）
+3. 提交你的更改（`git commit -m 'Add some feature'`）
+4. 推送到分支（`git push origin feature/your-feature`）
+5. 开启 Pull Request
+
+## 📄 许可证
+
+本项目采用 MIT 许可证 - 详情请参阅 [LICENSE](LICENSE) 文件
+
+## 📞 联系我们
+
+如有问题或建议，请通过以下方式联系：
+- 邮箱：your-email@example.com
+- gitee：[yourusername/box-3d-viewer](https://gitee.com/yourusername/box-3d-viewer)
+
+---
+
+**享受创建3D盒子模型的乐趣！** 🎉
