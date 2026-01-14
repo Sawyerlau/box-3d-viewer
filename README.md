@@ -154,8 +154,8 @@ const GLOBAL_TEXTURE_FLIP_X = {
 ## 📞 联系我们
 
 如有问题或建议，请通过以下方式联系：
-- 邮箱：your-email@example.com
-- gitee：[yourusername/box-3d-viewer](https://gitee.com/yourusername/box-3d-viewer)
+- 邮箱：sawyerjan14@163.com
+- gitee：[SawyerJan14](https://gitee.com/SawyerJan14)
 
 ---
 
