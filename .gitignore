@@ -6,6 +6,8 @@
 .pnp.js
 /uploads
 /venv
+/.trae
+/__pycache__
 # testing
 /coverage
 
