@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Upload, Button, Input, Form, Card, Typography, Progress, message, Checkbox, Image } from 'antd';
 import { UploadOutlined, CheckOutlined, CloseOutlined, DeleteOutlined } from '@ant-design/icons';
-import { Canvas } from '@react-three/fiber';
+// App.js 顶部导入区域（修改后）
+import { Canvas, useThree } from '@react-three/fiber'; // 新增 useThree
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import axios from 'axios';
@@ -9,17 +10,22 @@ import { DndContext, DragEndEvent, DragOverlay, DragStartEvent } from '@dnd-kit/
 import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import './App.css';
-
+import { GLOBAL_TEXTURE_ROTATION, GLOBAL_TEXTURE_FLIP_X } from './textureConfig';
+import { exportModelWithTexture, getGlobalSceneRef } from './GLTFExporterModule';
 const { Title, Text } = Typography;
 
-// ========== 核心配置入口 ==========
-const GLOBAL_TEXTURE_ROTATION = {
-  front: 180, back: 180, left: 180, right: 180, top: 180, bottom: 180
+// 2. 把 SceneCapture 放回来（如果你不想用办法 2）
+const SceneCapture = () => {
+  const { scene } = useThree();
+  useEffect(() => {
+    const { setGlobalSceneRef } = require('./GLTFExporterModule');
+    setGlobalSceneRef(scene);
+  }, [scene]);
+  return null;
 };
 
-const GLOBAL_TEXTURE_FLIP_X = {
-  front: true, back: true, left: true, right: true, top: true, bottom: true
-};
+
+
 
 const BOX_FACES = [
   { type: 'front', label: '前', dir: [0, 0, 1], rotation: [0, 0, 0], color: '#40a9ff' },
@@ -252,10 +258,58 @@ function App() {
   const [textureUrls, setTextureUrls] = useState({
     front: null, back: null, left: null, right: null, top: null, bottom: null
   });
-  const [showFaceLabels, setShowFaceLabels] = useState(true);
-  const [showGrid, setShowGrid] = useState(true);
+  const [showFaceLabels, setShowFaceLabels] = useState(false);
+  const [showGrid, setShowGrid] = useState(false);
   const [activeDragItem, setActiveDragItem] = useState(null);
   const canvasRef = useRef(null);
+
+// 导出按钮点击事件（完整版本）
+const handleExport = async () => {
+  // 1. 禁用按钮，防止重复点击
+  const exportBtn = document.querySelector('.export-btn');
+  if (exportBtn) exportBtn.disabled = true;
+
+  try {
+    // 2. 获取核心参数（从你的业务逻辑中获取）
+    const scene = getGlobalSceneRef(); // 获取场景
+    const textureUrl = '后端返回的贴图URL'; // 替换为实际后端返回的URL
+    const transformParams = { // 纹理变换参数（从你的预览逻辑中获取）
+      rotation: Math.PI / 2, // 比如旋转90度（弧度）
+      flipX: true, // 水平翻转
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping
+    };
+
+    // 3. 校验参数
+    if (!scene) {
+      message.error('场景未准备完成，请稍等');
+      return;
+    }
+    if (!textureUrl) {
+      message.error('未获取到贴图URL，请重新加载贴图');
+      return;
+    }
+
+    // 4. 调用导出方法（GLTF格式）
+    message.loading('正在导出模型（加载最新贴图）...', 0);
+    await exportModelWithTexture(scene, textureUrl, {
+      fileName: `box-${Date.now()}`,
+      format: 'gltf', // 可选 'glb' 导出二进制格式
+      transformParams
+    });
+
+    // 5. 关闭加载提示
+    message.destroy();
+  } catch (error) {
+    // 6. 错误处理
+    message.destroy();
+    message.error(`导出失败：${error.message}`);
+    console.error('导出错误详情：', error);
+  } finally {
+    // 7. 恢复按钮状态
+    if (exportBtn) exportBtn.disabled = false;
+  }
+};
 
   const faceOrder = useMemo(() => BOX_FACES.map(face => face.type), []);
 
@@ -387,9 +441,11 @@ function App() {
           <Card className="canvas-card">
             <div className="canvas-wrapper">
               <Canvas 
-                camera={{ position: [1, 1, 1], fov: 30 }}
+              ref={canvasRef} // 新增：直接绑定到Canvas组件（而非外层div）
+                camera={{ position: [0.3, 0.3, 0.3], fov: 30 }}
                 style={{ background: 'rgba(245, 245, 245, 0.95)' }}
               >
+                <SceneCapture />   {/* 就是它，把 scene 记到全局 */}
                 <ambientLight intensity={0.6} />
                 <directionalLight position={[0, 0, 10]} intensity={0.5} />
                 <directionalLight position={[0, 0, -10]} intensity={0.5} />
@@ -477,11 +533,14 @@ function App() {
                 <Text strong>
                   盒子尺寸：长{dimensions.length}mm × 宽{dimensions.width}mm × 高{dimensions.height}mm
                 </Text>
+                 <Button type="default" onClick={handleExport} block>
+    下载 glTF-Embedded
+  </Button>
               </div>
+              
             )}
           </Card>
         </div>
-
         {/* 上传面板 */}
         <div className="upload-panel">
           <Card title="上传盒子6视图" className="upload-card">
@@ -601,10 +660,14 @@ function App() {
               >
                 生成3D模型
               </Button>
+       
+     
             </Form>
           </Card>
         </div>
+        
       </div>
+      
     </div>
   );
 }

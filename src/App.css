@@ -467,3 +467,11 @@ input, textarea, button, [contenteditable="true"],
     font-size: 12px;
   }
 }
+
+.export-btn {
+  background-color: #1890ff;
+  color: white;
+}
+.export-btn:hover {
+  background-color: #40a9ff;
+}
