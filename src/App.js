@@ -1,31 +1,16 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Upload, Button, Input, Form, Card, Typography, Progress, message, Checkbox, Image } from 'antd';
 import { UploadOutlined, CheckOutlined, CloseOutlined, DeleteOutlined } from '@ant-design/icons';
-// App.js 顶部导入区域（修改后）
-import { Canvas, useThree } from '@react-three/fiber'; // 新增 useThree
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter';
 import axios from 'axios';
 import { DndContext, DragEndEvent, DragOverlay, DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import './App.css';
-import { GLOBAL_TEXTURE_ROTATION, GLOBAL_TEXTURE_FLIP_X } from './textureConfig';
-import { exportModelWithTexture, getGlobalSceneRef } from './GLTFExporterModule';
 const { Title, Text } = Typography;
-
-// 2. 把 SceneCapture 放回来（如果你不想用办法 2）
-const SceneCapture = () => {
-  const { scene } = useThree();
-  useEffect(() => {
-    const { setGlobalSceneRef } = require('./GLTFExporterModule');
-    setGlobalSceneRef(scene);
-  }, [scene]);
-  return null;
-};
-
-
-
 
 const BOX_FACES = [
   { type: 'front', label: '前', dir: [0, 0, 1], rotation: [0, 0, 0], color: '#40a9ff' },
@@ -35,6 +20,203 @@ const BOX_FACES = [
   { type: 'top', label: '顶', dir: [0, 1, 0], rotation: [Math.PI/2, 0, 0], color: '#f5222d' },
   { type: 'bottom', label: '底', dir: [0, -1, 0], rotation: [-Math.PI/2, 0, 0], color: '#722ed1' },
 ];
+
+let globalSceneRef = null;
+
+const getGlobalSceneRef = () => globalSceneRef;
+
+const SceneCapture = () => {
+  const { scene } = useThree();
+  
+  useEffect(() => {
+    globalSceneRef = scene;
+    return () => {
+      globalSceneRef = null;
+    };
+  }, [scene]);
+  
+  return null;
+};
+
+const GLOBAL_TEXTURE_ROTATION = {
+  front: 180,
+  back: 180,
+  left: 180,
+  right: 180,
+  top: 180,
+  bottom: 180
+};
+
+const GLOBAL_TEXTURE_FLIP_X = {
+  front: true,
+  back: true,
+  left: true,
+  right: true,
+  top: true,
+  bottom: true
+};
+
+const exportModelWithTexture = (scene, options = {}) => {
+  return new Promise((resolve, reject) => {
+    const {
+      fileName = 'box-model',
+      format = 'gltf',
+      transformParams = {}
+    } = options;
+
+    const exporter = new GLTFExporter();
+    
+    const exportOptions = {
+      binary: format === 'glb',
+      embedImages: true,
+      maxTextureSize: 4096,
+      exportLights: true
+    };
+
+    const originalTextureTransforms = [];
+
+    scene.traverse((object) => {
+      if (object.isMesh && object.material) {
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        
+        materials.forEach((material) => {
+          if (material.map) {
+            const texture = material.map;
+            
+            originalTextureTransforms.push({
+              texture,
+              offset: { x: texture.offset.x, y: texture.offset.y },
+              rotation: texture.rotation,
+              repeat: { x: texture.repeat.x, y: texture.repeat.y },
+              center: { x: texture.center.x, y: texture.center.y }
+            });
+            texture.offset.set(1, 0);
+            texture.rotation = 0;
+            texture.flipY = true;
+            texture.repeat.set(1, 1);
+            texture.center.set(0.5, 0.5);
+            texture.needsUpdate = true;
+          }
+        });
+      }
+    });
+
+    exporter.parse(
+      scene,
+      (result) => {
+        try {
+          originalTextureTransforms.forEach(({ texture, offset, rotation, repeat, center }) => {
+            texture.offset.set(offset.x, offset.y);
+            texture.rotation = rotation;
+            texture.repeat.set(repeat.x, repeat.y);
+            texture.center.set(center.x, center.y);
+            texture.needsUpdate = true;
+          });
+
+          let output;
+          let mimeType;
+          let extension;
+
+          if (exportOptions.binary) {
+            output = result;
+            mimeType = 'application/octet-stream';
+            extension = 'glb';
+          } else {
+            if (result.materials) {
+              result.materials.forEach(material => {
+                if (material.pbrMetallicRoughness) {
+                  const textureInfo = material.pbrMetallicRoughness.baseColorTexture;
+                  if (textureInfo && !textureInfo.extensions) {
+                    textureInfo.extensions = {
+                      KHR_texture_transform: {
+                      offset: [0, 0],           // 无偏移
+                      rotation: 0,        // 旋转180度（弧度）
+                      scale: [1, 1]             // 无缩放
+                    }
+                    };
+                  }
+                }
+              });
+            }
+
+            if (!result.extensionsUsed) {
+              result.extensionsUsed = [];
+            }
+            if (!result.extensionsRequired) {
+              result.extensionsRequired = [];
+            }
+
+            if (!result.extensionsUsed.includes('KHR_lights_punctual')) {
+              result.extensionsUsed.push('KHR_lights_punctual');
+            }
+            if (!result.extensionsRequired.includes('KHR_lights_punctual')) {
+              result.extensionsRequired.push('KHR_lights_punctual');
+            }
+
+            if (!result.lights || result.lights.length === 0) {
+              result.lights = [];
+              scene.traverse((object) => {
+                if (object.isDirectionalLight) {
+                  result.lights.push({
+                    name: object.name || 'DirectionalLight',
+                    color: [object.color.r, object.color.g, object.color.b],
+                    intensity: object.intensity,
+                    type: 'directional'
+                  });
+                } else if (object.isPointLight) {
+                  result.lights.push({
+                    name: object.name || 'PointLight',
+                    color: [object.color.r, object.color.g, object.color.b],
+                    intensity: object.intensity,
+                    type: 'point',
+                    range: object.distance || 0
+                  });
+                } else if (object.isSpotLight) {
+                  result.lights.push({
+                    name: object.name || 'SpotLight',
+                    color: [object.color.r, object.color.g, object.color.b],
+                    intensity: object.intensity,
+                    type: 'spot',
+                    range: object.distance || 0,
+                    innerConeAngle: object.angle ? object.angle * 0.5 : 0,
+                    outerConeAngle: object.angle ? object.angle : 0
+                  });
+                }
+              });
+            }
+
+            output = JSON.stringify(result, null, 2);
+            mimeType = 'application/json';
+            extension = 'gltf';
+          }
+
+          const blob = new Blob([output], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${fileName}.${extension}`;
+          link.click();
+          
+          URL.revokeObjectURL(url);
+          resolve({ success: true, fileName: `${fileName}.${extension}` });
+        } catch (error) {
+          reject(new Error(`导出失败: ${error.message}`));
+        }
+      },
+      (error) => {
+        originalTextureTransforms.forEach(({ texture, offset, rotation, repeat, center }) => {
+          texture.offset.set(offset.x, offset.y);
+          texture.rotation = rotation;
+          texture.repeat.set(repeat.x, repeat.y);
+          texture.center.set(center.x, center.y);
+          texture.needsUpdate = true;
+        });
+        reject(new Error(`GLTF导出错误: ${error.message}`));
+      },
+      exportOptions
+    );
+  });
+};
 
 const FaceItem = ({ face, file, onRemove, isDragOverlay = false }) => {
   // 1. 仅为图片区域创建拖拽Hook
@@ -206,7 +388,7 @@ const Box = ({ dimensions, textureUrls }) => {
           roughness: 0.3,
           metalness: 0.2,
           side: THREE.DoubleSide,
-          transparent: true,
+          transparent: false,
           opacity: 1.0
         });
       } else {
@@ -229,18 +411,12 @@ const Box = ({ dimensions, textureUrls }) => {
   return (
     <mesh 
       position={[0, 0, 0]}
+      material={materials}
       castShadow
       receiveShadow
       renderOrder={0} 
     >
       <boxGeometry args={boxSize} />
-      {materials.map((material, index) => (
-        <meshStandardMaterial 
-          key={`material-${index}`}
-          attach={`material-${index}`}
-          {...material}
-        />
-      ))}
     </mesh>
   );
 };
@@ -263,50 +439,32 @@ function App() {
   const [activeDragItem, setActiveDragItem] = useState(null);
   const canvasRef = useRef(null);
 
-// 导出按钮点击事件（完整版本）
 const handleExport = async () => {
-  // 1. 禁用按钮，防止重复点击
   const exportBtn = document.querySelector('.export-btn');
   if (exportBtn) exportBtn.disabled = true;
 
   try {
-    // 2. 获取核心参数（从你的业务逻辑中获取）
-    const scene = getGlobalSceneRef(); // 获取场景
-    const textureUrl = '后端返回的贴图URL'; // 替换为实际后端返回的URL
-    const transformParams = { // 纹理变换参数（从你的预览逻辑中获取）
-      rotation: Math.PI / 2, // 比如旋转90度（弧度）
-      flipX: true, // 水平翻转
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping
-    };
-
-    // 3. 校验参数
+    const scene = getGlobalSceneRef();
+    
     if (!scene) {
       message.error('场景未准备完成，请稍等');
       return;
     }
-    if (!textureUrl) {
-      message.error('未获取到贴图URL，请重新加载贴图');
-      return;
-    }
 
-    // 4. 调用导出方法（GLTF格式）
-    message.loading('正在导出模型（加载最新贴图）...', 0);
-    await exportModelWithTexture(scene, textureUrl, {
+    message.loading('正在导出模型...', 0);
+    
+    await exportModelWithTexture(scene, {
       fileName: `box-${Date.now()}`,
-      format: 'gltf', // 可选 'glb' 导出二进制格式
-      transformParams
+      format: 'gltf'
     });
 
-    // 5. 关闭加载提示
     message.destroy();
+    message.success('模型导出成功！');
   } catch (error) {
-    // 6. 错误处理
     message.destroy();
     message.error(`导出失败：${error.message}`);
     console.error('导出错误详情：', error);
   } finally {
-    // 7. 恢复按钮状态
     if (exportBtn) exportBtn.disabled = false;
   }
 };
@@ -533,7 +691,7 @@ const handleExport = async () => {
                 <Text strong>
                   盒子尺寸：长{dimensions.length}mm × 宽{dimensions.width}mm × 高{dimensions.height}mm
                 </Text>
-                 <Button type="default" onClick={handleExport} block>
+                 <Button type="default" onClick={handleExport} block className="export-btn">
     下载 glTF-Embedded
   </Button>
               </div>
