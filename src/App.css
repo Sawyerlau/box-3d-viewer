@@ -1,28 +1,89 @@
-/* 全局禁止文字选中（新增核心样式） */
+/* 全局禁止文字选中（核心样式） */
 * {
-  /* 标准写法 */
   user-select: none;
-  /* Safari 浏览器兼容 */
   -webkit-user-select: none;
-  /* Firefox 浏览器兼容 */
   -moz-user-select: none;
-  /* IE/Edge 浏览器兼容 */
   -ms-user-select: none;
-  /* 禁止元素拖拽（增强效果） */
   -webkit-user-drag: none;
   user-drag: none;
+  box-sizing: border-box;
 }
 
-/* 例外：保留输入框/可编辑元素的文字选中功能，不影响交互 */
+/* 例外：保留输入框/可编辑元素的文字选中功能 */
 input, textarea, button, [contenteditable="true"],
-.upload-btn, .submit-btn, .face-label {
+.batch-upload-btn, .submit-btn, .face-label {
   user-select: auto;
   -webkit-user-select: auto;
   -moz-user-select: auto;
   -ms-user-select: auto;
 }
 
-/* 原有样式 */
+/* 新增：右侧浮动提示框样式 */
+.float-tip {
+  position: fixed;
+  top: 50%;
+  right: 20px;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 12px 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 9999;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  animation: slideIn 0.3s ease forwards;
+}
+
+@keyframes slideIn {
+  from {
+    right: -300px;
+    opacity: 0;
+  }
+  to {
+    right: 20px;
+    opacity: 1;
+  }
+}
+
+.tip-icon {
+  font-size: 18px;
+  color: #1890ff;
+}
+
+.tip-text {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.tip-close-btn {
+  margin-left: 8px !important;
+  color: white !important;
+  background: transparent !important;
+  border: none !important;
+  width: 24px !important;
+  height: 24px !important;
+}
+
+/* 关键修复：3D画布尺寸和比例（解决盒子模型错乱） */
+.canvas-wrapper canvas {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-user-drag: none !important;
+  user-drag: none !important;
+  cursor: grab;
+  pointer-events: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+
+.canvas-wrapper canvas:active {
+  cursor: grabbing;
+}
+
+/* 原有基础样式 */
 .App {
   text-align: center;
 }
@@ -67,6 +128,7 @@ input, textarea, button, [contenteditable="true"],
   min-height: 100vh;
   padding: 20px;
   background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  position: relative;
 }
 
 .page-title {
@@ -75,26 +137,23 @@ input, textarea, button, [contenteditable="true"],
   color: #1f2937;
 }
 
-/* 主内容布局 - 关键修改：调整flex方向和排序逻辑 */
+/* 主内容布局 */
 .main-content {
   display: flex;
-  /* 核心：从 justify-content: center 改为 flex-start，确保左-右顺序 */
   justify-content: flex-start; 
   align-items: flex-start;
   gap: 30px;
   max-width: 1400px;
   margin: 0 auto;
-  /* 新增：确保容器宽度足够，避免内容挤压 */
   width: 100%;
 }
 
-/* 3D画布容器 - 关键修改：调整宽度占比，确保左侧为主区域 */
+/* 3D画布容器 */
 .canvas-container {
-  /* 核心：从 flex:1 改为 flex: 2，让模型区域占更大宽度 */
   flex: 2; 
   min-width: 600px;
-  /* 新增：确保容器填满可用空间 */
   width: 100%;
+  max-width: calc(100% - 410px);
 }
 
 .canvas-card {
@@ -102,12 +161,20 @@ input, textarea, button, [contenteditable="true"],
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
   border: none !important;
   overflow: hidden;
+  height: 600px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  position: relative;
 }
 
 .canvas-wrapper {
   width: 100%;
-  height: 600px;
+  flex: 1;
   position: relative;
+  pointer-events: auto;
+  z-index: 1;
+  overflow: hidden;
 }
 
 .dimension-info {
@@ -117,11 +184,10 @@ input, textarea, button, [contenteditable="true"],
   margin-top: -1px;
 }
 
-/* 上传控制面板 - 微调：保持固定宽度，作为右侧副区域 */
+/* 上传控制面板 */
 .upload-panel {
   width: 380px;
   flex-shrink: 0;
-  /* 新增：确保面板在右侧不被挤压 */
   flex-grow: 0;
 }
 
@@ -132,48 +198,177 @@ input, textarea, button, [contenteditable="true"],
   padding: 20px !important;
 }
 
-/* 6个面的上传项 */
-.upload-faces {
+/* 尺寸输入区 */
+.dimension-inputs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 15px;
+  gap: 10px;
   margin-bottom: 20px;
 }
 
-.face-upload-item {
+/* 批量上传区域 */
+.batch-upload-section {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.batch-upload-btn {
+  margin-bottom: 0 !important;
+}
+
+.upload-tip {
+  font-size: 12px;
+}
+
+/* ========== 核心：拖拽排序区域（标签固定，仅图片可拖拽） ========== */
+.drag-sort-container {
+  margin: 20px 0;
+}
+
+.face-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* 一行2个，不拥挤 */
+  gap: 20px 15px;
+  justify-content: center;
+}
+
+/* 每个面位的外层容器（包含固定标签+可拖拽图片） */
+.face-wrapper {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.face-header {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
+  position: relative; /* 为标签提供定位上下文 */
+  height: 180px; /* 固定高度，确保标签位置不变 */
+  /* 关键：容器本身不参与拖拽，仅承载布局 */
+  pointer-events: none; 
 }
 
-.face-name {
-  font-weight: 600;
+/* 🌟 绝对固定的面位标签（核心：永不移动） */
+.face-label-fixed {
+  position: absolute; /* 绝对定位，固定在容器顶部 */
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%); /* 水平居中 */
+  width: 80%;
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 4px;
+  font-weight: bold;
+  margin-bottom: 8px;
+  pointer-events: none !important; /* 强制禁止所有鼠标事件 */
+  user-select: none !important; /* 禁止选中文字 */
+  z-index: 20; /* 提升层级，高于图片容器 */
+  /* 关键：标签样式完全独立，不继承任何拖拽属性 */
+  transform-origin: center top;
+  transition: none !important;
 }
 
-.upload-btn {
+/* 🌟 可拖拽的图片容器（仅这部分能动） */
+.face-image-container {
+  position: absolute;
+  top: 35px;
+  /* 移除 left: 50% 和 transform: translateX(-50%) */
+  left: 10%; /* 因为宽度是80%，left:10% 直接居中，无需transform */
+  /* transform: translateX(-50%); 【删除这行】 */
+  height: 140px;
+  width: 80%;
+  border: 1px dashed #d9d9d9;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.face-image-container:active {
+  cursor: grabbing;
+}
+
+/* 拖拽时仅图片变透明，标签不变 */
+.face-image-container[data-dragging="true"] {
+  opacity: 0.5;
+}
+
+.face-image-wrapper {
+  position: relative;
   width: 100%;
-  border-radius: 6px !important;
-  transition: all 0.3s ease;
+  height: 100%;
 }
 
-.upload-btn.uploaded {
-  background: #f0f9ff;
+.face-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.upload-progress {
-  margin-top: 4px;
+.face-remove-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(255, 255, 255, 0.8) !important;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
 }
 
-.submit-btn {
-  border-radius: 8px !important;
-  height: 48px !important;
-  font-size: 16px !important;
+.face-upload-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #999;
+  width: 100%;
+  height: 100%;
+}
+
+.upload-icon {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+
+.placeholder-text {
+  font-size: 12px;
+}
+
+/* 拖拽浮层：仅显示图片，隐藏标签，且浮层容器无额外样式 */
+.DragOverlay {
+  .face-wrapper {
+    pointer-events: auto; /* 浮层内图片可交互 */
+  }
+  .face-label-fixed {
+    display: none !important; /* 强制隐藏浮层中的标签 */
+  }
+  .face-image-container {
+    border: 2px solid #1890ff;
+    position: relative;
+    top: 0;
+    left: 0;
+    transform: none;
+    z-index: 999;
+  }
+}
+
+/* 空面位样式 */
+.empty-face {
+  width: 100%;
+  height: 180px;
+  border: 1px dashed #ff4d4f;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff4d4f;
+  font-size: 12px;
+  pointer-events: none;
 }
 
 /* 3D盒子面标签样式 */
@@ -196,7 +391,15 @@ input, textarea, button, [contenteditable="true"],
   margin-left: 4px;
 }
 
-/* 响应式适配 - 无需修改，原有逻辑已适配移动端 */
+/* 提交按钮 */
+.submit-btn {
+  margin-top: 20px !important;
+  border-radius: 8px !important;
+  height: 48px !important;
+  font-size: 16px !important;
+}
+
+/* 响应式适配 */
 @media (max-width: 1024px) {
   .main-content {
     flex-direction: column;
@@ -205,30 +408,62 @@ input, textarea, button, [contenteditable="true"],
   
   .canvas-container {
     min-width: 100%;
+    max-width: 100%;
   }
   
   .upload-panel {
     width: 100%;
     max-width: 600px;
   }
-  
-  .upload-faces {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
 
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
+  .float-tip {
+    top: auto;
+    bottom: 20px;
+    right: 20px;
+    transform: none;
+    animation: slideUp 0.3s ease forwards;
+  }
+
+  @keyframes slideUp {
+    from {
+      bottom: -100px;
+      opacity: 0;
+    }
+    to {
+      bottom: 20px;
+      opacity: 1;
+    }
   }
 }
 
 @media (max-width: 768px) {
-  .canvas-wrapper {
+  .canvas-card {
     height: 400px;
   }
   
-  .upload-faces {
-    grid-template-columns: repeat(2, 1fr);
+  .dimension-inputs {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .face-wrapper {
+    height: 160px;
+  }
+  
+  .face-image-container {
+    height: 120px;
+  }
+  
+  .empty-face {
+    height: 160px;
+  }
+
+  .float-tip {
+    padding: 8px 12px;
+  }
+
+  .tip-text {
+    font-size: 12px;
   }
 }
