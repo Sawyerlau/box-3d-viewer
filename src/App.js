@@ -441,6 +441,7 @@ function App() {
   const [showGrid, setShowGrid] = useState(false);
   const [activeDragItem, setActiveDragItem] = useState(null);
   const canvasRef = useRef(null);
+  const debounceTimerRef = useRef(null);
 
 const handleExport = async () => {
   const exportBtn = document.querySelector('.export-btn');
@@ -530,8 +531,14 @@ const handleExport = async () => {
 
   // 尺寸更新提示
   useEffect(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
     if (previewVisible && dimensions.length > 0) {
-      message.success(`3D盒子已更新：长${dimensions.length}mm × 宽${dimensions.width}mm × 高${dimensions.height}mm`);
+      debounceTimerRef.current = setTimeout(() => {
+        message.success(`3D盒子已更新：长${dimensions.length}mm × 宽${dimensions.width}mm × 高${dimensions.height}mm`);
+      }, 500);
     }
   }, [dimensions, previewVisible]);
 
