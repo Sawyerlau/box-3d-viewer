@@ -88,7 +88,8 @@ const exportModelWithTexture = (scene, options = {}) => {
               offset: { x: texture.offset.x, y: texture.offset.y },
               rotation: texture.rotation,
               repeat: { x: texture.repeat.x, y: texture.repeat.y },
-              center: { x: texture.center.x, y: texture.center.y }
+              center: { x: texture.center.x, y: texture.center.y },
+              flipY: texture.flipY
             });
             texture.offset.set(1, 0);
             texture.rotation = 0;
@@ -105,11 +106,12 @@ const exportModelWithTexture = (scene, options = {}) => {
       scene,
       (result) => {
         try {
-          originalTextureTransforms.forEach(({ texture, offset, rotation, repeat, center }) => {
+          originalTextureTransforms.forEach(({ texture, offset, rotation, repeat, center, flipY }) => {
             texture.offset.set(offset.x, offset.y);
             texture.rotation = rotation;
             texture.repeat.set(repeat.x, repeat.y);
             texture.center.set(center.x, center.y);
+            texture.flipY = flipY;
             texture.needsUpdate = true;
           });
 
@@ -204,11 +206,12 @@ const exportModelWithTexture = (scene, options = {}) => {
         }
       },
       (error) => {
-        originalTextureTransforms.forEach(({ texture, offset, rotation, repeat, center }) => {
+        originalTextureTransforms.forEach(({ texture, offset, rotation, repeat, center, flipY }) => {
           texture.offset.set(offset.x, offset.y);
           texture.rotation = rotation;
           texture.repeat.set(repeat.x, repeat.y);
           texture.center.set(center.x, center.y);
+          texture.flipY = flipY;
           texture.needsUpdate = true;
         });
         reject(new Error(`GLTF导出错误: ${error.message}`));
